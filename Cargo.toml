@@ -1,0 +1,14 @@
+[package]
+name = "crulutils"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "crulutils"
+crate-type = ["cdylib"]
+
+[dependencies]
+zstd = "0.13"
+
+[build-dependencies]
+cc = "1"
