@@ -8,12 +8,14 @@ mod ffi_description;
 mod ffi_fs;
 mod ffi_icon;
 mod ffi_pluginmeta;
+mod ffi_pypi;
 mod ffi_refmap;
 mod ffi_zstdfs;
 mod fs;
 mod icon;
 mod plugin;
 mod pluginmeta;
+mod pypi;
 mod refmap;
 mod section;
 mod zstdfs;
@@ -38,6 +40,14 @@ pub use ffi_pluginmeta::{
     crul_meta_extra_count, crul_meta_extra_get, crul_meta_extra_key, crul_meta_extra_value,
     crul_meta_icon_offset, crul_meta_id, crul_meta_is_release, crul_meta_sdk_version,
     crul_meta_title, crul_meta_version, crul_meta_version_num,
+};
+pub use ffi_pypi::{
+    crul_has_pypi, crul_pypi_count, crul_pypi_metadata_at, crul_pypi_name_at,
+    crul_pypi_plugins_count, crul_pypi_plugins_name_at, crul_pypi_plugins_url_at,
+    crul_pypi_plugins_version_at, crul_pypi_version_at, crul_pypi_wheels_count,
+    crul_pypi_wheels_data_at, crul_pypi_wheels_data_get, crul_pypi_wheels_dist_name_at,
+    crul_pypi_wheels_dist_version_at, crul_pypi_wheels_file_name_at, crul_pypi_wheels_hash_at,
+    crul_pypi_wheels_name_at, crul_pypi_wheels_size_at, crul_pypi_wheels_verify_at,
 };
 pub use ffi_refmap::{crul_refmap_count, crul_refmap_get, crul_refmap_key_at, crul_refmap_path_at};
 pub use ffi_zstdfs::{

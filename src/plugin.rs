@@ -5,6 +5,7 @@ use crate::document::{self, Document, OpenError};
 use crate::fs::FsEntry;
 use crate::icon::Icon;
 use crate::pluginmeta::PluginMeta;
+use crate::pypi::PypiSection;
 use crate::refmap::RefMapEntry;
 use crate::zstdfs::ZstdFsSection;
 
@@ -44,6 +45,7 @@ pub struct Plugin {
     pub refmap: Vec<RefMapEntry>,
     pub fs_entries: Vec<FsEntry>,
     pub zstdfs: ZstdFsSection,
+    pub pypi: Option<PypiSection>,
 }
 
 pub fn open(path: &Path) -> Result<Plugin, PluginError> {
@@ -62,8 +64,12 @@ fn from_document(doc: Document) -> Result<Plugin, PluginError> {
     let refmap = crate::refmap::parse(doc.refmap_payload())?;
     let fs_entries = crate::fs::parse(doc.fsmeta_payload())?;
     let zstdfs = crate::zstdfs::parse(doc.zstdfsmeta_payload())?;
+    let pypi = match doc.pypimeta_payload() {
+        Some(payload) => Some(crate::pypi::parse(payload)?),
+        None => None,
+    };
 
-    Ok(Plugin { doc, meta, description, refmap, fs_entries, zstdfs })
+    Ok(Plugin { doc, meta, description, refmap, fs_entries, zstdfs, pypi })
 }
 
 impl Plugin {
@@ -105,5 +111,13 @@ impl Plugin {
 
     pub fn verify_hash(data: &[u8], expected: u64) -> bool {
         crate::bithash::hash(data, 0) == expected
+    }
+
+    pub fn find_wheel_entry(&self, name: &str) -> Option<&crate::pypi::WheelEntry> {
+        self.pypi.as_ref()?.wheels.iter().find(|entry| entry.name == name)
+    }
+
+    pub fn wheel_bytes(&self, entry: &crate::pypi::WheelEntry) -> Option<&[u8]> {
+        crate::pypi::wheel_bytes(self.doc.pypi_payload()?, entry)
     }
 }

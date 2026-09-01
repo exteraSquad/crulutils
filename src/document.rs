@@ -37,6 +37,8 @@ pub struct Document {
     zstdfsmeta: (usize, usize),
     zstdfs: (usize, usize),
     icon: Option<(usize, usize)>,
+    pypimeta: Option<(usize, usize)>,
+    pypi: Option<(usize, usize)>,
 }
 
 pub fn open(path: &Path) -> Result<Document, OpenError> {
@@ -53,6 +55,8 @@ pub fn from_bytes(data: Vec<u8>) -> Result<Document, OpenError> {
     let mut zstdfsmeta = None;
     let mut zstdfs = None;
     let mut icon = None;
+    let mut pypimeta = None;
+    let mut pypi = None;
 
     let mut offset = 0usize;
     while offset < data.len() {
@@ -68,6 +72,8 @@ pub fn from_bytes(data: Vec<u8>) -> Result<Document, OpenError> {
             SectionType::ZstdFsMeta => Some((&mut zstdfsmeta, "zstdfsmeta")),
             SectionType::ZstdFs => Some((&mut zstdfs, "zstdfs")),
             SectionType::Icon => Some((&mut icon, "icon")),
+            SectionType::PypiMeta => Some((&mut pypimeta, "pypimeta")),
+            SectionType::Pypi => Some((&mut pypi, "pypi")),
             SectionType::Opaque(_) => None,
         };
 
@@ -90,7 +96,7 @@ pub fn from_bytes(data: Vec<u8>) -> Result<Document, OpenError> {
     let zstdfsmeta = zstdfsmeta.ok_or(OpenError::MissingSection { name: "zstdfsmeta" })?;
     let zstdfs = zstdfs.ok_or(OpenError::MissingSection { name: "zstdfs" })?;
 
-    Ok(Document { data, pluginmeta, description, refmap, fsmeta, fs, zstdfsmeta, zstdfs, icon })
+    Ok(Document { data, pluginmeta, description, refmap, fsmeta, fs, zstdfsmeta, zstdfs, icon, pypimeta, pypi })
 }
 
 impl Document {
@@ -122,5 +128,13 @@ impl Document {
 
     pub fn icon_payload(&self) -> Option<&[u8]> {
         self.icon.map(|(start, end)| &self.data[start..end])
+    }
+
+    pub fn pypimeta_payload(&self) -> Option<&[u8]> {
+        self.pypimeta.map(|(start, end)| &self.data[start..end])
+    }
+
+    pub fn pypi_payload(&self) -> Option<&[u8]> {
+        self.pypi.map(|(start, end)| &self.data[start..end])
     }
 }

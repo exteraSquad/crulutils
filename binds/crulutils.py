@@ -203,8 +203,50 @@ def _loadLibrary(path):
                                     ctypes.POINTER(ctypes.POINTER(ctypes.c_uint8)), ctypes.POINTER(ctypes.c_size_t)]
     lib.crul_icon_data.restype = ctypes.c_int
 
+    # pypi
+    lib.crul_has_pypi.argtypes = [_PluginPtr, ctypes.POINTER(ctypes.c_int)]
+    lib.crul_has_pypi.restype = ctypes.c_int
 
+    lib.crul_pypi_count.argtypes = [_PluginPtr, ctypes.POINTER(ctypes.c_size_t)]
+    lib.crul_pypi_count.restype = ctypes.c_int
 
+    for name in ("crul_pypi_name_at", "crul_pypi_version_at", "crul_pypi_metadata_at"):
+        fn = getattr(lib, name)
+        fn.argtypes = [_PluginPtr, ctypes.c_size_t, ctypes.POINTER(ctypes.c_char_p)]
+        fn.restype = ctypes.c_int
+
+    lib.crul_pypi_plugins_count.argtypes = [_PluginPtr, ctypes.POINTER(ctypes.c_size_t)]
+    lib.crul_pypi_plugins_count.restype = ctypes.c_int
+
+    for name in ("crul_pypi_plugins_name_at", "crul_pypi_plugins_url_at", "crul_pypi_plugins_version_at"):
+        fn = getattr(lib, name)
+        fn.argtypes = [_PluginPtr, ctypes.c_size_t, ctypes.POINTER(ctypes.c_char_p)]
+        fn.restype = ctypes.c_int
+
+    lib.crul_pypi_wheels_count.argtypes = [_PluginPtr, ctypes.POINTER(ctypes.c_size_t)]
+    lib.crul_pypi_wheels_count.restype = ctypes.c_int
+
+    for name in ("crul_pypi_wheels_name_at", "crul_pypi_wheels_file_name_at", "crul_pypi_wheels_dist_name_at", "crul_pypi_wheels_dist_version_at"):
+        fn = getattr(lib, name)
+        fn.argtypes = [_PluginPtr, ctypes.c_size_t, ctypes.POINTER(ctypes.c_char_p)]
+        fn.restype = ctypes.c_int
+
+    lib.crul_pypi_wheels_size_at.argtypes = [_PluginPtr, ctypes.c_size_t, ctypes.POINTER(ctypes.c_uint64)]
+    lib.crul_pypi_wheels_size_at.restype = ctypes.c_int
+
+    lib.crul_pypi_wheels_hash_at.argtypes = [_PluginPtr, ctypes.c_size_t, ctypes.POINTER(ctypes.c_uint64)]
+    lib.crul_pypi_wheels_hash_at.restype = ctypes.c_int
+
+    lib.crul_pypi_wheels_data_at.argtypes = [_PluginPtr, ctypes.c_size_t,
+                                              ctypes.POINTER(ctypes.POINTER(ctypes.c_uint8)), ctypes.POINTER(ctypes.c_size_t)]
+    lib.crul_pypi_wheels_data_at.restype = ctypes.c_int
+
+    lib.crul_pypi_wheels_data_get.argtypes = [_PluginPtr, ctypes.c_char_p,
+                                               ctypes.POINTER(ctypes.POINTER(ctypes.c_uint8)), ctypes.POINTER(ctypes.c_size_t)]
+    lib.crul_pypi_wheels_data_get.restype = ctypes.c_int
+
+    lib.crul_pypi_wheels_verify_at.argtypes = [_PluginPtr, ctypes.c_size_t, ctypes.POINTER(ctypes.c_int)]
+    lib.crul_pypi_wheels_verify_at.restype = ctypes.c_int
 
     return lib
 
@@ -273,6 +315,36 @@ class Icon:
         self.data = data
 
     def __repr__(self): return "Icon(fileName=%r, size=%r)" % (self.fileName, len(self.data))
+
+
+class PypiEntry:
+    def __init__(self, name, version, metadata):
+        self.name = name
+        self.version = version
+        self.metadata = metadata
+
+    def __repr__(self): return "PypiEntry(name=%r, version=%r)" % (self.name, self.version)
+
+
+class PluginRefEntry:
+    def __init__(self, name, url, version):
+        self.name = name
+        self.url = url
+        self.version = version
+
+    def __repr__(self): return "PluginRefEntry(name=%r, url=%r, version=%r)" % (self.name, self.url, self.version)
+
+
+class WheelEntry:
+    def __init__(self, name, fileName, distName, distVersion, size, hash_):
+        self.name = name
+        self.fileName = fileName
+        self.distName = distName
+        self.distVersion = distVersion
+        self.size = size
+        self.hash = hash_
+
+    def __repr__(self): return "WheelEntry(name=%r, fileName=%r, size=%r)" % (self.name, self.fileName, self.size)
 
 
 class PluginMeta:
@@ -645,6 +717,132 @@ class CrulPlugin:
         data = _takeBuffer(self._lib, code, ptrOut, lenOut, "icon_data")
 
         return Icon(fileName, data)
+
+    @property
+    def hasPypi(self):
+        self._checkOpen()
+        out = ctypes.c_int()
+        code = self._lib.crul_has_pypi(self._handle, ctypes.byref(out))
+        _raiseFor(code, "has_pypi")
+        return bool(out.value)
+
+    @property
+    def pypiCount(self):
+        self._checkOpen()
+        out = ctypes.c_size_t()
+        code = self._lib.crul_pypi_count(self._handle, ctypes.byref(out))
+        if code == CRUL_ERR_NOT_FOUND: return 0
+        _raiseFor(code, "pypi_count")
+        return out.value
+
+    def pypiEntryAt(self, index):
+        self._checkOpen()
+        nameOut = ctypes.c_char_p()
+        code = self._lib.crul_pypi_name_at(self._handle, index, ctypes.byref(nameOut))
+        name = _takeString(self._lib, code, nameOut, "pypi_name_at[%d]" % index)
+
+        versionOut = ctypes.c_char_p()
+        code = self._lib.crul_pypi_version_at(self._handle, index, ctypes.byref(versionOut))
+        version = _takeString(self._lib, code, versionOut, "pypi_version_at[%d]" % index)
+
+        metadataOut = ctypes.c_char_p()
+        code = self._lib.crul_pypi_metadata_at(self._handle, index, ctypes.byref(metadataOut))
+        metadata = _takeString(self._lib, code, metadataOut, "pypi_metadata_at[%d]" % index)
+
+        return PypiEntry(name, version, metadata)
+
+    @property
+    def pypiEntries(self): return [self.pypiEntryAt(i) for i in range(self.pypiCount)]
+
+    @property
+    def pypiPluginsCount(self):
+        self._checkOpen()
+        out = ctypes.c_size_t()
+        code = self._lib.crul_pypi_plugins_count(self._handle, ctypes.byref(out))
+        if code == CRUL_ERR_NOT_FOUND: return 0
+        _raiseFor(code, "pypi_plugins_count")
+        return out.value
+
+    def pypiPluginAt(self, index):
+        self._checkOpen()
+        nameOut = ctypes.c_char_p()
+        code = self._lib.crul_pypi_plugins_name_at(self._handle, index, ctypes.byref(nameOut))
+        name = _takeString(self._lib, code, nameOut, "pypi_plugins_name_at[%d]" % index)
+
+        urlOut = ctypes.c_char_p()
+        code = self._lib.crul_pypi_plugins_url_at(self._handle, index, ctypes.byref(urlOut))
+        url = _takeString(self._lib, code, urlOut, "pypi_plugins_url_at[%d]" % index)
+
+        versionOut = ctypes.c_char_p()
+        code = self._lib.crul_pypi_plugins_version_at(self._handle, index, ctypes.byref(versionOut))
+        version = _takeString(self._lib, code, versionOut, "pypi_plugins_version_at[%d]" % index)
+
+        return PluginRefEntry(name, url, version)
+
+    @property
+    def pypiPlugins(self): return [self.pypiPluginAt(i) for i in range(self.pypiPluginsCount)]
+
+    @property
+    def wheelCount(self):
+        self._checkOpen()
+        out = ctypes.c_size_t()
+        code = self._lib.crul_pypi_wheels_count(self._handle, ctypes.byref(out))
+        if code == CRUL_ERR_NOT_FOUND: return 0
+        _raiseFor(code, "pypi_wheels_count")
+        return out.value
+
+    def wheelEntryAt(self, index):
+        self._checkOpen()
+        nameOut = ctypes.c_char_p()
+        code = self._lib.crul_pypi_wheels_name_at(self._handle, index, ctypes.byref(nameOut))
+        name = _takeString(self._lib, code, nameOut, "pypi_wheels_name_at[%d]" % index)
+
+        fileNameOut = ctypes.c_char_p()
+        code = self._lib.crul_pypi_wheels_file_name_at(self._handle, index, ctypes.byref(fileNameOut))
+        fileName = _takeString(self._lib, code, fileNameOut, "pypi_wheels_file_name_at[%d]" % index)
+
+        distNameOut = ctypes.c_char_p()
+        code = self._lib.crul_pypi_wheels_dist_name_at(self._handle, index, ctypes.byref(distNameOut))
+        distName = _takeString(self._lib, code, distNameOut, "pypi_wheels_dist_name_at[%d]" % index)
+
+        distVersionOut = ctypes.c_char_p()
+        code = self._lib.crul_pypi_wheels_dist_version_at(self._handle, index, ctypes.byref(distVersionOut))
+        distVersion = _takeString(self._lib, code, distVersionOut, "pypi_wheels_dist_version_at[%d]" % index)
+
+        sizeOut = ctypes.c_uint64()
+        code = self._lib.crul_pypi_wheels_size_at(self._handle, index, ctypes.byref(sizeOut))
+        _raiseFor(code, "pypi_wheels_size_at[%d]" % index)
+
+        hashOut = ctypes.c_uint64()
+        code = self._lib.crul_pypi_wheels_hash_at(self._handle, index, ctypes.byref(hashOut))
+        _raiseFor(code, "pypi_wheels_hash_at[%d]" % index)
+
+        return WheelEntry(name, fileName, distName, distVersion, sizeOut.value, hashOut.value)
+
+    @property
+    def wheelEntries(self): return [self.wheelEntryAt(i) for i in range(self.wheelCount)]
+
+    def wheelDataAt(self, index):
+        self._checkOpen()
+        ptrOut = ctypes.POINTER(ctypes.c_uint8)()
+        lenOut = ctypes.c_size_t()
+        code = self._lib.crul_pypi_wheels_data_at(self._handle, index, ctypes.byref(ptrOut), ctypes.byref(lenOut))
+        return _takeBuffer(self._lib, code, ptrOut, lenOut, "pypi_wheels_data_at[%d]" % index)
+
+    def wheelData(self, name):
+        self._checkOpen()
+        ptrOut = ctypes.POINTER(ctypes.c_uint8)()
+        lenOut = ctypes.c_size_t()
+        code = self._lib.crul_pypi_wheels_data_get(self._handle, name.encode("utf-8"),
+                                                     ctypes.byref(ptrOut), ctypes.byref(lenOut))
+        return _takeBuffer(self._lib, code, ptrOut, lenOut, "pypi_wheels_data_get(%r)" % name)
+
+    def wheelVerifyAt(self, index):
+        self._checkOpen()
+        out = ctypes.c_int()
+        code = self._lib.crul_pypi_wheels_verify_at(self._handle, index, ctypes.byref(out))
+        _raiseFor(code, "pypi_wheels_verify_at[%d]" % index)
+        return bool(out.value)
 
     def __repr__(self):
         state = "closed" if not self._handle else "open"

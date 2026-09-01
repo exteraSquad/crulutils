@@ -14,6 +14,8 @@ pub enum SectionType {
     Fs,
     ZstdFsMeta,
     ZstdFs,
+    PypiMeta,
+    Pypi,
     Opaque(u8),
 }
 
@@ -28,6 +30,8 @@ impl SectionType {
             6 => Self::Fs,
             7 => Self::ZstdFsMeta,
             8 => Self::ZstdFs,
+            16 => Self::PypiMeta,
+            17 => Self::Pypi,
             other => Self::Opaque(other),
         }
     }

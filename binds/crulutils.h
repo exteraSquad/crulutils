@@ -109,6 +109,36 @@ CRUL_API int crul_zstdfs_unpack_at(const CrulPlugin *plugin, size_t index, uint8
 CRUL_API int crul_zstdfs_unpack_get(const CrulPlugin *plugin, const char *relative_path, uint8_t **out_ptr, size_t *out_len);
 CRUL_API int crul_zstdfs_verify_at(const CrulPlugin *plugin, size_t index, int *out);
 
+// pypi, all functions return CRUL_ERR_NOT_FOUND if the plugin has no pypi section
+
+CRUL_API int crul_has_pypi(const CrulPlugin *plugin, int *out);
+
+// [requirements.pypi] entries
+CRUL_API int crul_pypi_count(const CrulPlugin *plugin, size_t *out);
+CRUL_API int crul_pypi_name_at(const CrulPlugin *plugin, size_t index, char **out);
+CRUL_API int crul_pypi_version_at(const CrulPlugin *plugin, size_t index, char **out);
+CRUL_API int crul_pypi_metadata_at(const CrulPlugin *plugin, size_t index, char **out);
+
+// [requirements.plugins] entries
+CRUL_API int crul_pypi_plugins_count(const CrulPlugin *plugin, size_t *out);
+CRUL_API int crul_pypi_plugins_name_at(const CrulPlugin *plugin, size_t index, char **out);
+CRUL_API int crul_pypi_plugins_url_at(const CrulPlugin *plugin, size_t index, char **out);
+CRUL_API int crul_pypi_plugins_version_at(const CrulPlugin *plugin, size_t index, char **out);
+
+// [requirements.local] wheel entries
+CRUL_API int crul_pypi_wheels_count(const CrulPlugin *plugin, size_t *out);
+CRUL_API int crul_pypi_wheels_name_at(const CrulPlugin *plugin, size_t index, char **out);
+CRUL_API int crul_pypi_wheels_file_name_at(const CrulPlugin *plugin, size_t index, char **out);
+CRUL_API int crul_pypi_wheels_dist_name_at(const CrulPlugin *plugin, size_t index, char **out);
+CRUL_API int crul_pypi_wheels_dist_version_at(const CrulPlugin *plugin, size_t index, char **out);
+CRUL_API int crul_pypi_wheels_size_at(const CrulPlugin *plugin, size_t index, uint64_t *out);
+CRUL_API int crul_pypi_wheels_hash_at(const CrulPlugin *plugin, size_t index, uint64_t *out);
+
+// raw wheel bytes, as stored
+CRUL_API int crul_pypi_wheels_data_at(const CrulPlugin *plugin, size_t index, uint8_t **out_ptr, size_t *out_len);
+CRUL_API int crul_pypi_wheels_data_get(const CrulPlugin *plugin, const char *name, uint8_t **out_ptr, size_t *out_len);
+CRUL_API int crul_pypi_wheels_verify_at(const CrulPlugin *plugin, size_t index, int *out);
+
 #ifdef __cplusplus
 }
 #endif
